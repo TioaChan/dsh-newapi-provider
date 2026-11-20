@@ -403,6 +403,7 @@ export function apply(ctx, config) {
     return {
       channelId: ch.id,
       fetchedAt: value.fetchedAt,
+      catalogOffline: value.offline === true,
       listMode: enabled ? 'list' : 'auto',
       models: value.entries.filter((e) => gatewayIds.has(e.upstreamModel ?? e.id)).map((e) => ({
         id: e.id, upstreamModel: e.upstreamModel ?? e.id, kind: e.kind, vendor: e.vendor, input: e.input,
@@ -499,6 +500,9 @@ export function apply(ctx, config) {
       channelId: captured.id,
       listMode: Array.isArray(captured.enabledModels) ? 'list' : 'auto',
       fetchedAt: value.fetchedAt,
+      // True when the gateway was unreachable and this list is the last good one.
+      offline: value.offline === true,
+      snapshotAt: value.snapshotAt ?? null,
       pricingAvailable: value.pricingAvailable,
       pricingError: value.pricingError,
       entries: value.entries.map(({ thinkingLevelMap, ...e }) => ({   // the map is wire detail; the UI gets the same data under its own name
@@ -578,6 +582,7 @@ export function apply(ctx, config) {
         maxTokens: first ? connFor(first).defaultMaxTokens : DEFAULT_MAX_TOKENS,
       },
       modelsDev: modelsDev.status(),
+      catalog: models ? { offline: models.offline === true, at: models.snapshotAt ?? models.fetchedAt } : null,
       models,
       media: media.status(),
       errors: Object.fromEntries(errors),
@@ -676,6 +681,8 @@ export function apply(ctx, config) {
           providerId: conn.providerId,
           routeStatus: routeHandles.has(conn.providerId) ? 'registered' : 'pending',
           modelsDev: modelsDev.status(),
+          catalogOffline: value.offline === true,
+          catalogAt: value.snapshotAt ?? null,
           pricingAvailable: value.pricingAvailable,
           models: entries.map((e) => ({
             id: e.id,

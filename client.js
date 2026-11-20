@@ -74,6 +74,7 @@ window.__ModuleLoader__.load({
       fetchModels: '获取模型列表', batchTest: '批量测试', addManual: '手动添加', stopTest: '停止测试',
       autoModeHint: '当前渠道仍为自动模式：显示网关返回的全部模型。首次添加或删除模型后，会保存为此渠道的模型清单。',
       listModeHint: '只有清单中的模型会出现在模型选择器和生成工具里。网关新增的模型需要通过「获取模型列表」添加。',
+      catalogOfflineHint: '网关当前不可达，这里显示的是上次成功读取的模型列表；渠道与模型配置没有任何变化。',
       discoverTitle: '获取模型列表', discoverHint: '从网关读取当前全部模型，勾选后加入此渠道的清单。只读取目录，不产生费用。',
       discovering: '正在读取网关模型…', discoverFailed: '读取失败', statusEnabled: '已添加', statusNew: '新增', statusMissing: '网关已下架',
       selectAllNew: '全选新增', clearSelection: '清空选择', addSelected: '添加所选', removeMissing: '移除已下架', nothingNew: '网关没有新的模型',
@@ -163,6 +164,7 @@ window.__ModuleLoader__.load({
       fetchModels: 'Fetch models', batchTest: 'Test all', addManual: 'Add manually', stopTest: 'Stop',
       autoModeHint: 'This gateway is in automatic mode and shows every model the gateway lists. Adding or removing a model saves a model list for this gateway.',
       listModeHint: 'Only models in this list appear in the model picker and generation tools. Use "Fetch models" to add new gateway models.',
+      catalogOfflineHint: 'The gateway is unreachable; this is the last model list read successfully. Your channel and model configuration is unchanged.',
       discoverTitle: 'Fetch models', discoverHint: 'Reads every model the gateway lists. Select models to add to this gateway. Reads the catalog only; no charge.',
       discovering: 'Reading gateway models…', discoverFailed: 'Could not read models', statusEnabled: 'Added', statusNew: 'New', statusMissing: 'Removed upstream',
       selectAllNew: 'Select all new', clearSelection: 'Clear', addSelected: 'Add selected', removeMissing: 'Remove missing', nothingNew: 'No new models on the gateway',
@@ -1047,6 +1049,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'nas-skeleton' }, [93, 72, 86, 64, 79].map((w, i) => h('i', { key: i, style: { width: `${w}%` } }))))),
       error && h(ErrorText, { text: `${t('discoverFailed')}: ${error}` }),
       data && h(React.Fragment, null,
+        data.catalogOffline && h('div', { className: 'nas-note', role: 'status' }, h(Icon, { name: 'info', size: 13 }), t('catalogOfflineHint')),
         h('div', { className: 'nas-discover-tools' },
           h('label', { className: 'nas-search' }, h(Icon, { name: 'search', size: 14 }),
             h('input', { ref: searchRef, value: search, 'data-autofocus': true, spellCheck: false, placeholder: t('discoverSearch'), 'aria-label': t('discoverSearch'), onChange: (e) => setSearch(e.target.value) })),
@@ -1188,6 +1191,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'nas-toolbar', style: { marginTop: -4 } },
           h('div', { className: 'nas-filter', role: 'group', 'aria-label': t('kind') }, kinds.map((k) => h('button', { key: k, type: 'button', 'aria-pressed': kind === k, onClick: () => setKind(k) }, t(k), ' ', h('span', { className: 'nas-count' }, k === 'all' ? models.length : models.filter((m) => m.kind === k).length))))),
         h('div', { className: 'nas-mode' }, h(Icon, { name: 'info', size: 13 }), t(listMode ? 'listModeHint' : 'autoModeHint')),
+        view.models.offline && h('div', { className: 'nas-note', role: 'status' }, h(Icon, { name: 'info', size: 13 }), t('catalogOfflineHint')),
         h(ErrorText, { text: a.error }),
         !shown.length ? h(Empty, { title: t(models.length ? 'modelEmpty' : 'noModels'), action: !models.length ? h(Button, { icon: 'download', onClick: () => setDialog({ type: 'discover' }) }, t('fetchModels')) : null }) : h('div', { className: 'nas-models' },
           h('div', { className: 'nas-model-head v2' }, h('span', null, `${t('model')} · ${shown.length}`), h('span', null, t('capabilities')), h('span', null, t('test')), h('span')),
@@ -1271,7 +1275,7 @@ window.__ModuleLoader__.load({
       ].filter(Boolean).join('\n');
       const hasErrors = Boolean(state.errors) && Object.keys(state.errors).length > 0;
       const operate = (path, ch, key) => a.run(async () => { await store.mutate(path, { id: ch.id, revision: state.revision }); notify(key); });
-      return h('div', { className: 'nas nas-page', 'data-newapi-provider-version': '0.10.0' }, h(Styles), header,
+      return h('div', { className: 'nas nas-page', 'data-newapi-provider-version': '0.10.1' }, h(Styles), header,
         notice && h('div', { className: 'nas-feedback', role: 'status' }, h(Icon, { name: 'check', size: 14 }), notice),
         h(ErrorText, { text: a.error || error }),
         h('div', { className: 'nas-tabs', role: 'tablist', 'aria-label': t('nav') }, ['channels', 'models', 'media'].map((k) => h('button', {

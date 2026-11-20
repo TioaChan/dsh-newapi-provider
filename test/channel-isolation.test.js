@@ -1,8 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import fsp from 'node:fs/promises';
 import { Catalog } from '../lib/catalog.js';
 import { BalanceService } from '../lib/balance.js';
+
+// The catalog keeps its last good payload on disk; never write into the real home.
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'newapi-provider-isolation-'));
 
 const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
 const modelsDev = { refresh: async () => {}, match: () => undefined };
@@ -17,7 +23,12 @@ test('catalog cache partitions channels and override generations even on the sam
   assert.equal((await cat.get(b, 'fake')).entries[0].name, 'Model B');
   assert.equal(calls, 2);
   assert.equal(cat.peek(a).entries[0].name, 'Model A');
-  assert.equal(cat.peek({ ...a, overridesRev: 'new' }), undefined);
+  // A new override generation is not an exact cache hit, but that channel's own
+  // payload is still there to rebuild from; the rebuild is marked as cached.
+  const rebuilt = cat.peek({ ...a, overridesRev: 'new' });
+  assert.equal(rebuilt.entries[0].name, 'Model A');
+  assert.equal(rebuilt.offline, true);
+  assert.equal(cat.peek({ ...b, overridesRev: 'new' }).entries[0].name, 'Model B', 'a rebuild never crosses channels');
 });
 
 test('invalidated in-flight catalog cannot repopulate a newer cache', async () => {
@@ -25,7 +36,11 @@ test('invalidated in-flight catalog cannot repopulate a newer cache', async () =
   cat.fetchGateway = () => gate.promise;
   const a = conn('a', 'A'); const pending = cat.get(a, 'fake');
   cat.invalidate(); gate.resolve({ models: { data: [{ id: 'm' }] } });
-  assert.equal((await pending).entries[0].name, 'A'); assert.equal(cat.peek(a), undefined);
+  assert.equal((await pending).entries[0].name, 'A');
+  // The invalidated result must not repopulate the live cache. Only the raw
+  // gateway payload is kept, so the offline copy is what peek can still return.
+  assert.equal(cat.cache.size, 0);
+  assert.equal(cat.peek(a).offline, true);
 });
 
 test('balance captures base and credential together before awaiting credential resolution', async (t) => {
@@ -50,7 +65,7 @@ test('balance captures base and credential together before awaiting credential r
 // Load our adapter source with small SDK spies: no DSH imports, paid requests,
 // copied official implementation, or runtime modifications are needed.
 async function adapterUnderTest() {
-  let source = await fs.readFile(new URL('../lib/adapter.js', import.meta.url), 'utf8');
+  let source = await fsp.readFile(new URL('../lib/adapter.js', import.meta.url), 'utf8');
   source = source.replace(/^import .*;\n/gm, '');
   const catalogURL = new URL('../lib/catalog.js', import.meta.url).href;
   const utilURL = new URL('../lib/util.js', import.meta.url).href;

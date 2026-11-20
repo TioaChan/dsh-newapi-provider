@@ -69,6 +69,7 @@ Each gateway keeps an independent list, even when two gateways point at the same
 - **Remove** only removes the model from this gateway; custom parameters can be kept and the removal can be undone briefly.
 - **Add manually** is for models the gateway can serve but does not list.
 - Gateways created in current versions start with an empty list; channels saved before the feature existed stay in automatic mode (all gateway models) until their first edit, which materialises the list from what the gateway currently lists.
+- **An outage never looks like lost configuration**: each gateway's last successfully read model list is cached on disk. While a gateway is unreachable — including a cold start with no network — the same channels, enabled lists and overrides keep serving the model picker and this page from that cache, clearly marked as cached. A failed read never rewrites, truncates or clears saved configuration. Only transport failures fall back this way; a rejected token or an HTTP error still surfaces.
 
 ## Testing models
 
