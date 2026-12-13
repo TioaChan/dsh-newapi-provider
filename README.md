@@ -19,7 +19,7 @@ The screenshots render this plugin's real components and stylesheet with sample 
 
 ## Install
 
-Requires **DSH 0.2.1-rc.1 or newer** (verified on 0.2.1-rc.2 and 0.2.3-alpha.4) and Node.js 22.19+.
+Requires **DSH 0.2.1-rc.1 or newer** (verified on 0.2.1-rc.2, 0.2.3-alpha.4, and 0.3.0-rc.1) and Node.js 22.19+.
 
 Install `dsh-newapi-provider` with DSH's plugin manager, then refresh the page and open **Settings → New API Provider**. No separate web server is needed.
 
