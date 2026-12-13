@@ -14,8 +14,8 @@
  * Image and video tools register from ./lib/media.js.
  */
 import z from '@deepseek-ai/schemastery';
-import { LlmError, RetryPolicySchema, assertUsableApiKey, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm';
-import { credentialRef } from '@deepseek-ai/dsh-credentials';
+import { LlmError, RetryPolicySchema, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm';
+import { credentialRef, normalizeApiKey } from '@deepseek-ai/dsh-credentials';
 import { NewApiAdapter, DEFAULT_ENDPOINT_PRIORITY } from './lib/adapter.js';
 import { Catalog, chatModels, classify, upstreamModelOf, DEFAULT_CONTEXT_WINDOW, DEFAULT_MAX_TOKENS } from './lib/catalog.js';
 import { ModelsDev } from './lib/modelsdev.js';
@@ -163,7 +163,14 @@ export function apply(ctx, config) {
     if (!hit) {
       throw new LlmError(`newapi-provider: no token stored for channel "${ch.name}" (credential ${ch.apiKeyEnv}); add it in Settings → New API Provider`, 'MISSING_CREDENTIAL');
     }
-    return assertUsableApiKey(hit, 'newapi-provider', ref);
+    const normalized = normalizeApiKey(hit);
+    if (!normalized.ok) {
+      throw new LlmError(
+        `newapi-provider: the token for channel "${ch.name}" is ${normalized.reason} (credential ${ch.apiKeyEnv}); update it in Settings → New API Provider`,
+        normalized.reason === 'empty' ? 'MISSING_CREDENTIAL' : 'INVALID_CREDENTIAL',
+      );
+    }
+    return normalized.value;
   };
 
   const modelsDev = new ModelsDev({ enabled: current().useModelsDev !== false, logger: ctx.logger });
@@ -739,12 +746,12 @@ export function apply(ctx, config) {
   ctx.inject(['webServer'], (wctx) => {
     wctx.effect(() => wctx.webServer.register({
       kind: 'prefix',
+      auth: 'required',
       path: ROUTE_PREFIX.slice(0, -1),
-      async handler(req, res) {
+      async handler(req, res, peer) {
         // `/api/` belongs to DSH itself, so this plugin uses its own prefix and
-        // applies the same session check the Web UI's own requests pass.
-        const conn = ctx.get('connection');
-        if (!conn || conn.requestRejection(req) !== undefined) return sendJson(res, 403, { error: 'forbidden' });
+        // admits only the local owner, like the host's own authenticated routes.
+        if (peer?.principal?.kind !== 'owner') return sendJson(res, 403, { error: 'forbidden' });
         const url = new URL(req.url ?? '/', 'http://local');
         try {
           if (url.pathname.startsWith(ROUTE_PREFIX)) {
