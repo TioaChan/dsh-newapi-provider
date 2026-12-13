@@ -72,3 +72,30 @@ test('protocol wrapper composes payload hooks and leaves old no-mapping calls co
   const legacy = withUpstreamModels(api, new Map());
   assert.strictEqual(legacy.streamSimple(model, context, options), options);
 });
+
+test('adapter profiles restate the pi-ai image budget defaults', async () => {
+  // pi-ai only defaults these while normalizing a profile built from its own
+  // Config schema; this adapter hands profile objects straight to PiAiAdapter,
+  // so a missing requestImageBudgetCount becomes NaN and every image-bearing
+  // request fails with "Image request maxImageBytes must be a positive integer."
+  const { NewApiAdapter } = await loadAdapter();
+  const adapter = new NewApiAdapter({ capture(provider) {
+    assert.equal(provider, 'studio');
+    return {
+      connection: { providerId: 'studio', baseURL: 'https://offline.invalid', displayName: 'Test', headers: {} },
+      requireApiKey: async () => 'fake',
+      catalog: async () => ({ entries: [{ id: 'local', upstreamModel: 'local', name: 'Display only', kind: 'chat', input: ['text'], endpointTypes: ['openai'], source: { overridden: [] } }] }),
+    };
+  } });
+  const bound = await adapter.bind('studio');
+  const profile = bound.inner.host.profiles().get('studio');
+  for (const key of ['requestImageBudgetCount', 'maxRequestImages', 'imageOffloadCountQuantum', 'maxImageBytes', 'maxRequestImageBytes', 'requestImagePixelBudget']) {
+    assert.ok(Number.isSafeInteger(profile[key]) && profile[key] > 0, `${key} must be a positive safe integer`);
+  }
+  assert.ok(profile.imageOffloadCountQuantum <= profile.maxRequestImages, 'offload step must not exceed the retained-count cap');
+  const effective = Math.min(
+    Math.floor(profile.maxRequestImageBytes / profile.requestImageBudgetCount / 4) * 3,
+    profile.maxImageBytes,
+  );
+  assert.ok(Number.isSafeInteger(effective) && effective > 0, 'pi-ai effective per-image budget must be a positive integer');
+});
