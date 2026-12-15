@@ -1,6 +1,6 @@
 {
   "name": "dsh-newapi-provider",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "description": "New API gateway for DeepSeek Harness: models with context and modality details, balance, image and video generation.",
   "license": "MIT",
   "author": "zenVibeCoding",
@@ -52,12 +52,12 @@
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.2.1-rc.1 <0.3.0-0 || 0.3.0-alpha.1 || 0.3.0-rc.1"
+    "dsh": ">=0.2.1-rc.1 <0.4.0-0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.1 <0.3.0-0 || 0.3.0-alpha.1 || 0.3.0-rc.1",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.1-rc.1 <0.3.0-0 || 0.3.0-alpha.1 || 0.3.0-rc.1",
-    "@deepseek-ai/dsh-credentials": ">=0.2.1-rc.1 <0.3.0-0 || 0.3.0-alpha.1 || 0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.2.1-rc.1 <0.4.0-0",
     "@deepseek-ai/schemastery": "^3.18.1",
     "@earendil-works/pi-ai": ">=1.0.0 <2.0.0"
   },
